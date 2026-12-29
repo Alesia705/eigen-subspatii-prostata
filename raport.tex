@@ -1,0 +1,252 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.1cm,top=2.0cm,bottom=2.0cm]{geometry}
+\usepackage{fontspec}
+\setmainfont{DejaVu Serif}
+\setsansfont{DejaVu Sans}
+\usepackage{amsmath,amssymb,mathtools}
+\usepackage{graphicx,booktabs,array,tabularx,xcolor,titlesec,fancyhdr,caption,enumitem,hyperref}
+\usepackage[romanian]{babel}
+\definecolor{navy}{HTML}{173D52}
+\definecolor{teal}{HTML}{21627E}
+\definecolor{muted}{HTML}{52636B}
+\definecolor{light}{HTML}{EAF2F4}
+\hypersetup{colorlinks=true,linkcolor=teal,urlcolor=teal,pdftitle={Eigen-subspații pentru clasificarea leziunilor prostatice},pdfauthor={Proiect de algebră liniară}}
+\urlstyle{same}
+\titleformat{\section}{\sffamily\bfseries\Large\color{navy}}{\thesection.}{0.55em}{}
+\titleformat{\subsection}{\sffamily\bfseries\large\color{teal}}{\thesubsection}{0.55em}{}
+\titlespacing*{\section}{0pt}{0pt}{0.75em}
+\titlespacing*{\subsection}{0pt}{0.8em}{0.3em}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.48em}
+\setlength{\headheight}{15pt}
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=2pt}
+\setlist[enumerate]{leftmargin=1.5em,itemsep=2pt,topsep=2pt}
+\captionsetup{font=small,labelfont={bf,color=navy},skip=5pt}
+\pagestyle{fancy}
+\fancyhf{}\fancyhead[L]{\sffamily\small\color{muted} ALGEBRĂ LINIARĂ PENTRU IA}
+\fancyhead[R]{\sffamily\small\color{muted} CSIE \textbullet{} ASE}
+\fancyfoot[L]{\sffamily\small\color{muted} Eigen-subspații și imagini ADC}
+\fancyfoot[R]{\sffamily\small\color{muted}\thepage}
+\renewcommand{\headrulewidth}{0.4pt}\renewcommand{\footrulewidth}{0.4pt}
+\newcommand{\RR}{\mathbb{R}}
+\newcommand{\norm}[1]{\left\lVert#1\right\rVert}
+\newcommand{\bboxtext}[1]{\noindent\colorbox{light}{\parbox{\dimexpr\linewidth-2\fboxsep\relax}{\small #1}}}
+\newcommand{\fig}[3]{\begin{center}\includegraphics[width=#1\linewidth]{rezultate/#2}\captionof{figure}{#3}\end{center}}
+\begin{document}
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{center}
+{\sffamily\bfseries\large Academia de Studii Economice din București}\\[4pt]
+{Facultatea de Cibernetică, Statistică și Informatică Economică}\\
+{Inteligență artificială aplicată în economie și afaceri}\\[0.9cm]
+{\color{teal}\rule{0.95\linewidth}{1.2pt}}\\[0.7cm]
+{\sffamily\large Proiect la Algebra liniară pentru inteligență artificială}\\[0.8cm]
+{\sffamily\bfseries\fontsize{29}{34}\selectfont\color{navy} Eigen-subspații pentru\\clasificarea leziunilor\\prostatice}\\[0.45cm]
+{\large Adaptarea algoritmului eigenfaces prin SVD, PCA și pseudoinversa Moore--Penrose la imagini RMN alb-negru}\\[0.6cm]
+\includegraphics[width=.75\linewidth]{rezultate/02_baze.png}\\[-0.1cm]
+{\small\color{muted} Imagini medii de clasă și direcții principale calculate din decupaje ADC.}\\[0.8cm]
+\begin{Form}
+\begin{tabular}{@{}rl@{}}
+\textbf{Student(ă):} & \TextField[name=student,width=8.5cm,height=0.55cm,bordercolor={0.45 0.55 0.60},charsize=11pt]{}\\[7pt]
+\textbf{Grupa:} & \TextField[name=grupa,width=8.5cm,height=0.55cm,bordercolor={0.45 0.55 0.60},charsize=11pt]{}\\
+\end{tabular}\\[0.5cm]
+Anul I \textbullet{} 2026--2027\\[0.45cm]
+{\sffamily\bfseries\color{navy} Codul sursă -- repository propriu pe GitHub}\\[4pt]
+\TextField[name=github,width=0.95\linewidth,height=.65cm,bordercolor={0.45 0.55 0.60},charsize=10pt]{}\\[2pt]
+{\small\color{muted} Completați cu URL-ul depozitului propriu, după încărcarea codului.}
+\end{Form}
+\end{center}
+\vfill
+\bboxtext{\textbf{Experiment academic.} Rezultatele clasificatorului nu constituie diagnostic medical. Eticheta „benign” este prezumată în cazul leziunilor fără cancer raportat.}
+\end{titlepage}
+\setcounter{page}{1}
+
+\section{Contextul și formularea problemei}
+Recunoașterea facială prin eigenfaces [1] reprezintă o fotografie printr-un vector de pixeli, apoi reduce dimensiunea acestuia prin analiza componentelor principale (PCA). În loc să compare direct mii de intensități, algoritmul compară reprezentări într-un spațiu de dimensiune mică. Ideea poate fi transferată de la recunoașterea identității la recunoașterea tiparelor din imagini medicale.
+
+\textbf{Obiectivul proiectului} este clasificarea binară a unei regiuni deja centrate pe o leziune prostatică, utilizând o imagine alb-negru. Spre deosebire de algoritmul cu un singur spațiu al imaginilor, construim două baze PCA: una din leziunile benigne prezumate, cealaltă din leziunile maligne. Imaginea necunoscută este aproximată cu ambele baze; clasa cu eroarea mai mică este aleasă.
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}lXX@{}}
+\toprule
+ & Eigenfaces [1] & Proiectul propus \\
+\midrule
+Intrare & Fotografie facială aliniată & Decupaj RMN al leziunii, 64 $\times$ 64 \\
+Reprezentare & Bază de eigenfaces & Baze separate pentru cele două clase \\
+Decizie & Identitate prin similaritate & Benign prezumat (0) sau malign (1) \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{De ce imagini RMN și nu radiografii?}
+O radiografie convențională nu este examenul potrivit pentru caracterizarea leziunilor prostatice. Folosim hărți ADC (coeficientul aparent de difuzie) din RMN, vizualizate în tonuri de gri. Un ADC relativ scăzut poate fi întâlnit în cancer, dar și în modificări benigne; interpretarea clinică necesită alte secvențe și informații medicale [2]. Nu deducem malignitatea doar din faptul că o zonă este întunecată.
+
+\subsection{Datele folosite și etichetele}
+Folosim 299 de decupaje ADC de la 200 de pacienți din PROSTATEx [3,4], disponibile în format derivat, deja prelucrat [5]. Fiecare imagine are $64\times64=4096$ pixeli, un decupaj centrat pe leziune. Setul derivat conține 187 leziuni fără cancer raportat ($y=0$) și 112 cu grad histologic ISUP 1--5 ($y=1$). Eticheta $y=0$ nu garantează benignitatea histologică. Codul și experimentul sunt proprii; imaginile prelucrate sunt reutilizate cu proveniența și atribuirea documentate în fișierul de date [5].
+\fig{.62}{01_date.png}{Două exemple reale din fiecare clasă și mediile calculate numai din antrenare. Benign* înseamnă benign prezumat.}
+
+\newpage
+\section{Modelarea imaginilor prin algebră liniară}
+\subsection{Vectorizarea, media și centrarea}
+O hartă ADC stocată în format 8 biți este o matrice $I\in\{0,\ldots,255\}^{64\times64}$. În program folosim $x=\operatorname{vec}(I)/255\in\RR^{4096}$, prin concatenarea liniilor. Aceasta conservă ordinea pixelilor și comparabilitatea intensităților. Nu normalizăm individual fiecare imagine, pentru a nu elimina diferențele de intensitate între leziuni.
+
+Fie $c\in\{0,1\}$ și $m_c$ numărul de imagini de antrenare din clasa $c$. Definim matricea $X_c\in\RR^{m_c\times n}$, $n=4096$, cu vectorii transpusi ai imaginilor drept linii. Media și matricea centrată sunt:
+\[
+ \mu_c=\frac{1}{m_c}\sum_{i:y_i=c}x_i,\qquad
+ A_c=X_c-\mathbf{1}_{m_c}\mu_c^T.
+\]
+Deoarece $\mathbf{1}_{m_c}^T A_c=0$, coloanele lui $A_c$ aparțin hiperplanului ortogonal pe $\mathbf{1}_{m_c}$, deci $\operatorname{rang}(A_c)\le m_c-1$. Este inutil să diagonalizăm direct o matrice de covarianță cu $4096\times4096$ elemente: folosim descompunerea SVD a matricei centrate.
+
+\subsection{SVD și legătura cu PCA}
+Pentru $r_c=\operatorname{rang}(A_c)$, descompunerea compactă în valori singulare are forma
+\[
+ A_c=U_c\Sigma_c V_c^T,\quad
+ U_c^TU_c=I_{r_c},\quad V_c^TV_c=I_{r_c},\quad
+ \sigma_1\ge\cdots\ge\sigma_{r_c}>0.
+\]
+Notăm $B_c=[v_1,\ldots,v_k]\in\RR^{n\times k}$, cu $k\le r_c$. Covarianța empirică este
+\[
+ C_c=\frac{1}{m_c-1}A_c^T A_c
+ =\frac{1}{m_c-1}V_c\Sigma_c^2 V_c^T.
+\]
+Prin urmare, $v_i$ sunt vectorii proprii ai covarianței, iar valorile proprii sunt $\lambda_i=\sigma_i^2/(m_c-1)$. Fiecare $v_i$, rearanjat într-o matrice $64\times64$, reprezintă o direcție caracteristică de variație a imaginilor din clasa respectivă.
+
+\subsection{Justificarea alegerii primelor $k$ componente}
+\textbf{Propoziție.} Dintre toate matricele $Q\in\RR^{n\times k}$ cu $Q^TQ=I_k$, proiectorul $B_c B_c^T$ minimizează eroarea totală de reconstrucție $\norm{A_c-A_c QQ^T}_F^2$.
+
+\textit{Demonstrație.} Pentru $P=QQ^T$, relația $P^2=P=P^T$ implică
+\[
+ \norm{A_c(I-P)}_F^2=\norm{A_c}_F^2-\norm{A_cQ}_F^2.
+\]
+Completăm vectorii singulari drepți la o bază ortonormală și punem $\sigma_i=0$ pentru $i>r_c$. Atunci $\norm{A_cQ}_F^2=\sum_{i=1}^{n}\sigma_i^2 a_i$, unde $a_i=\norm{Q^Tv_i}^2$, $0\le a_i\le1$ și $\sum_i a_i=k$. Deoarece valorile $\sigma_i^2$ sunt descrescătoare, suma este cel mult $\sum_{i=1}^k\sigma_i^2$ (mutarea ponderii spre o valoare mai mare nu micșorează suma). Egalitatea se atinge pentru $Q=B_c$. Eroarea minimă este $\sum_{i>k}\sigma_i^2$. Aceasta este proprietatea de aproximare de rang redus a PCA, legată de teorema Eckart--Young [6]. $\square$
+
+Fracția de varianță explicată este $\eta_c(k)=\big(\sum_{i=1}^{k}\sigma_i^2\big)/\big(\sum_{i=1}^{r_c}\sigma_i^2\big)$. Valoarea mare a lui $\eta_c$ nu garantează automat o clasificare bună: variația poate proveni și din fenomene neesențiale pentru etichetă.
+
+\newpage
+\section{De la pseudoinversă la clasificare}
+\subsection{Proiecția ortogonală și reconstrucția}
+Pentru o imagine de test $x$ și clasa $c$, notăm $\phi_c=x-\mu_c$. Căutăm coeficienții $z_c$ astfel încât $B_c z_c$ să aproximeze $\phi_c$ în sensul celor mai mici pătrate. Matricea $B_c$ are coloane ortonormale. Pseudoinversa Moore--Penrose [7] este în acest caz $B_c^+=B_c^T$, deoarece $B_c^TB_c=I$ și $P_c=B_cB_c^T$ este simetric. Într-adevăr,
+\[
+ B_cB_c^+B_c=B_c,\quad B_c^+B_cB_c^+=B_c^+,\quad
+ (B_cB_c^+)^T=B_cB_c^+,\quad (B_c^+B_c)^T=B_c^+B_c.
+\]
+Rezultă $z_c=B_c^+\phi_c=B_c^T\phi_c$, iar reconstrucția este $\widehat{x}_c=\mu_c+B_c z_c$. Descompunerea ortogonală dă
+\[
+ \phi_c=P_c\phi_c+(I-P_c)\phi_c,\qquad
+ \norm{\phi_c}^2=\norm{z_c}^2+\norm{x-\widehat{x}_c}^2.
+\]
+Așadar $\norm{x-\widehat{x}_c}^2$ este distanța pătratică până la subspațiul afin $\mu_c+\operatorname{Col}(B_c)$.
+
+\subsection{Distanță regularizată între imagine și modelul de clasă}
+Dacă o imagine este reconstruită folosind coeficienți foarte mari, poate fi departe de media clasei chiar dacă reziduul este mic. Introducem un parametru $\gamma\ge0$, pentru care definim
+\[
+ D_c(x)=\min_{a\in\RR^k}\left(\norm{\phi_c-B_ca}^2+\gamma\norm{a}^2\right).
+\]
+\textbf{Propoziție.} Minimul este unic, iar $a_c^*=z_c/(1+\gamma)$; valoarea lui este
+\[
+ \boxed{D_c(x)=\norm{x-\mu_c}^2-\frac{\norm{B_c^T(x-\mu_c)}^2}{1+\gamma}.}
+\]
+\textit{Demonstrație.} Dezvoltând expresia și folosind $B_c^TB_c=I_k$, obținem
+\[
+ f(a)=\norm{\phi_c}^2-2a^Tz_c+(1+\gamma)a^Ta
+ =(1+\gamma)\norm{a-z_c/(1+\gamma)}^2
+ +\norm{\phi_c}^2-\frac{\norm{z_c}^2}{1+\gamma}.
+\]
+Primul termen este nenegativ și se anulează numai pentru $a=a_c^*$. Relația demonstrată este echivalentă cu ecuațiile normale $(B_c^TB_c+\gamma I)a=B_c^T\phi_c$. Pentru $\gamma=0$, regăsim exact soluția prin pseudoinversă. Când $\gamma$ crește, aproximarea este penalizată mai puternic. $\square$
+
+\subsection{Regula de decizie}
+Calculăm scorul $s(x)=D_0(x)-D_1(x)$ și clasificăm astfel:
+\[
+ \widehat y=\begin{cases}1\ (\text{malign}),&s(x)>0,\\0\ (\text{benign prezumat}),&s(x)\le0.\end{cases}
+\]
+Scorul indică ce subspațiu aproximează mai bine imaginea; nu este o probabilitate de cancer. Aceeași valoare $k$ și același $\gamma$ sunt folosite la ambele clase pentru a nu oferi uneia un număr mai mare de direcții de reconstrucție.
+
+\subsection{Legătura cu tema de cercetare din Cursul 9}
+În PCA comună, pe antrenare, am calculat asocierea dintre modurile SVD și eticheta binară: $|\operatorname{corr}(A v_j,y)|$, unde $A$ este matricea centrată comună. Pentru primele cinci componente obținem 0,322; 0,140; 0,013; 0,114; 0,029. Prima are asocierea descriptivă cea mai puternică dintre acestea, fără a demonstra semnificație statistică. Robust PCA ($A=L+S$), care separă structura de rang redus de perturbațiile rare, rămâne o extensie netestată.
+
+\newpage
+\section{Implementare și protocol experimental}
+\subsection{Fluxul de calcul}
+\begin{enumerate}
+\item Citim imaginile ADC din fișierul NPZ și definim etichetele $y_i=\mathbf{1}_{\{g_i>0\}}$, unde $g_i$ este grupul histologic stocat în setul derivat.
+\item Separăm pacienții în antrenare și test. Pe antrenare, estimăm cele două medii și aplicăm SVD separat fiecărei matrice de clasă.
+\item Alegem $k$ și $\gamma$ exclusiv prin validare încrucișată pe antrenare; refacem ambele modele pe întregul set de antrenare.
+\item Pentru fiecare imagine din test, calculăm $D_0,D_1$ cu formula demonstrată și returnăm eticheta prezisă; comparăm cu eticheta de referință.
+\end{enumerate}
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}\toprule
+Partiție & Pacienți & Benign* & Malign & Total leziuni\\\midrule
+Antrenare & 151 & 139 & 84 & 223\\
+Test & 49 & 48 & 28 & 76\\\midrule
+Total & 200 & 187 & 112 & 299\\\bottomrule
+\end{tabular}\captionof{table}{Distribuția datelor. Niciun pacient nu apare în ambele partiții.}
+\end{center}
+\subsection{Alegerea hiperparametrilor și metode de comparație}
+Folosim \texttt{StratifiedGroupKFold} cu patru partiții și sămânță aleatoare 73; prima partiție este testul final. Pe cei 151 de pacienți de antrenare aplicăm alte patru partiții grupate (sămânță 74), cu reestimarea mediilor și a bazelor la fiecare pas. Testăm $k\in\{2,4,8,12,20\}$ și $\gamma\in\{0,0.25,1,4\}$. Alegerea maximizează acuratețea echilibrată medie pe validare; egalitățile se departajează prin AUC și apoi valori mai mici ale parametrilor.
+
+Comparăm cu (i) o singură bază PCA comună, cu decizie prin distanța euclidiană la centroidul fiecărei clase în spațiul proiectat; alegem separat $k$ prin același protocol; (ii) un reper simplu: media ADC într-un pătrat central $16\times16$, pragul fiind mijlocul mediilor celor două clase de antrenare, cu sensul scorului ales pe antrenare. Toate metodele sunt măsurate pe același test.
+\fig{.96}{03_validare.png}{Stânga: varianța acumulată în cele două clase la antrenarea finală. Dreapta: rezultatele validării interne în funcție de $k$ și $\gamma$, respectiv centroidul PCA.}
+Validarea selectează $k=12$ și $\gamma=0$ pentru metoda propusă (70,43\% acuratețe echilibrată, AUC 0,714). Pentru centroid se selectează $k=20$ (63,40\%, AUC 0,707); reperul central obține 70,90\% și AUC 0,782 pe validare. Cele două baze finale păstrează 75,95\% și 78,83\% din varianța claselor 0 și 1.
+
+\newpage
+\section{Rezultate pe date neutilizate la antrenare}
+\subsection{Metricile de evaluare}
+Notăm TP (malign prezis ca malign), TN (benign* prezis ca benign*), FP (benign* prezis ca malign) și FN (malign prezis ca benign*). Definim
+\[
+ \text{Sens.}=\frac{TP}{TP+FN},\qquad \text{Spec.}=\frac{TN}{TN+FP},\qquad
+ \text{Acur.} = \frac{TP+TN}{TP+TN+FP+FN},
+\]
+\[
+ \text{Acur. echilibrată}=\frac{\text{Sens.}+\text{Spec.}}{2}.
+\]
+AUC este aria de sub curba ROC și surprinde capacitatea scorului de a ordona exemplele maligne deasupra celor benigne prezumate, cu jumătate de credit în caz de egalitate. Acuratețea echilibrată tratează cele două clase cu ponderi egale, util deoarece setul nu este perfect echilibrat.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+Metodă & Acur. & Sens. & Spec. & Acur. ech. & AUC\\\midrule
+\textbf{Două subspații PCA ($k=12$)}&\textbf{71,1\%}&64,3\%&\textbf{75,0\%}&69,6\%&0,751\\
+PCA + centroid ($k=20$)&64,5\%&64,3\%&64,6\%&64,4\%&0,708\\
+Media ADC centrală&65,8\%&\textbf{89,3\%}&52,1\%&\textbf{70,7\%}&\textbf{0,829}\\\bottomrule
+\end{tabular}\captionof{table}{Rezultatele obținute prin rularea codului propriu pe 76 leziuni de test.}
+\end{center}
+\fig{.96}{04_test.png}{Curbele ROC pentru cele trei metode și matricea de confuzie a clasificatorului cu subspații separate.}
+
+\textbf{Interpretare.} Metoda propusă obține TP=18, TN=36, FP=12 și FN=10. Din 28 leziuni maligne cu etichetă de referință, 18 sunt identificate corect; 36 din cele 48 benigne prezumate sunt recunoscute corect. Acuratețea este $54/76=71,1\%$, față de $48/76=63,2\%$ pentru o regulă care ar răspunde întotdeauna benign*. Comparativ cu centroidul PCA, metoda separată are o specificitate și un AUC mai bune pe acest test. Reperul central are însă AUC mai mare și ratează mai puține leziuni maligne, în schimb generează mai multe alarme false. Prin urmare, rezultatul nu susține ideea că PCA este superior intensității centrale pentru diagnostic; demonstrează doar fezabilitatea matematică a transferului eigenfaces. O singură împărțire a pacienților nu permite generalizarea acestor diferențe la populația clinică.
+
+\newpage
+\section{Demonstrație: imagini și clasificări}
+\fig{.79}{05_exemple.png}{Exemple din test, câte unul pentru fiecare tip de rezultat al matricei de confuzie. Coloana 1 este decupajul ADC real; următoarele două sunt reconstrucțiile calculate cu modelele 0 și 1. Identificatorul este prescurtat PX pentru ProstateX.}
+\textbf{Exemplu numeric.} Pentru leziunea ProstateX-0014\_Finding1, $D_0=62,682$, $D_1=46,889$, astfel încât $s=15,793>0$. Clasificarea este malign, în acord cu eticheta de referință. Pentru ProstateX-0003\_Finding1, scorul este $0,371>0$, dar eticheta de referință este 0: diferența de distanță este mică, iar modelul greșește. În aplicație, rezultatul este afișat împreună cu scorul și eticheta cunoscută de test. Reconstrucțiile sunt aproximări matematice, nu imagini medicale noi și nu trebuie folosite la interpretarea clinică.
+
+\newpage
+\section{Limite, concluzii și reproductibilitate}
+\begin{itemize}
+\item Modelul primește un decupaj centrat pe o leziune cunoscută; nu efectuează detecția sau segmentarea cancerului pe o imagine RMN completă.
+\item Datele provin dintr-o singură colecție; deși am separat pacienții, nu există validare pe o altă instituție medicală. Parametrii și performanțele sunt specifice acestei evaluări.
+\item Eticheta 0 înseamnă absența cancerului raportat, nu certitudine histologică. Din imagini ADC singure nu putem distinge fiabil toate modificările benigne de cancer.
+\item Metoda presupune aceeași codare, dimensiune și poziționare a imaginilor. Nu este adecvată pentru radiografii convenționale, imagini T2 sau alte formate fără preprocesare și validare separate.
+\item Au existat 10 rezultate fals negative și 12 fals pozitive. Clasificatorul nu este un instrument de diagnostic, de triere sau de luare a deciziilor privind tratamentul.
+\end{itemize}
+
+\textbf{Concluzie.} Am adaptat algoritmul eigenfaces prin două modele afine în spațiul pixelilor. SVD furnizează bazele ortonormale, PCA selectează direcțiile dominante, pseudoinversa furnizează coordonatele de proiecție, iar distanța la subspațiu servește drept criteriu de clasificare. Metoda prezintă un avantaj de interpretabilitate: fiecare rezultat se poate urmări prin două reconstrucții și diferența erorilor lor. În test, 54/76 de predicții coincid cu eticheta sursă. Un reper bazat pe media ADC centrală este însă competitiv și chiar superior după AUC; aceasta este o concluzie importantă, nu un eșec al justificării matematice. O continuare ar putea include secvența T2, validarea externă și estimarea incertitudinii pe mai multe împărțiri independente de pacienți.
+
+\subsection*{Reproducerea experimentului}
+Arhiva proiectului conține \texttt{main.py}, \texttt{predict.py}, \texttt{requirements.txt}, datele atribuite în \texttt{DATA.md}, graficele, modelul și predicțiile. Pentru reproducere: \texttt{python -m pip install -r requirements.txt}, apoi \texttt{python main.py}. Comanda \texttt{python predict.py --list} listează leziunile de test; \texttt{python predict.py --id ProstateX-0014\_Finding1} reproduce exemplul pozitiv. Codul verifică ortonormalitatea, cele patru identități Moore--Penrose, relația pitagoreică, costul regularizat și separarea pe pacienți. URL-ul depozitului propriu se completează pe copertă.
+
+\subsection*{Bibliografie și surse}
+{\footnotesize\setlength{\parskip}{0.25em}
+[1] M. Turk, A. Pentland, \textit{Eigenfaces for Recognition}, Journal of Cognitive Neuroscience, 3(1), 71--86, 1991. \url{https://doi.org/10.1162/jocn.1991.3.1.71}.
+
+[2] ACR, ESUR, AdMeTech Foundation, \textit{PI-RADS v2.1}, 2019, secțiunea DWI/ADC. \href{https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Reporting-and-Data-Systems/PI-RADS}{Site-ul ACR: PI-RADS}.
+
+[3] G. Litjens, O. Debats, J. Barentsz, N. Karssemeijer, H. Huisman, \textit{SPIE-AAPM PROSTATEx Challenge Data (Version 2)}, TCIA, 2017. \url{https://doi.org/10.7937/K9TCIA.2017.MURS5CL}.
+
+[4] R. Cuocolo et al., \textit{Quality control and whole-gland, zonal and lesion annotations for the PROSTATEx challenge public dataset}, European Journal of Radiology, 109647, 2021. \url{https://doi.org/10.1016/j.ejrad.2021.109647}.
+
+[5] \textit{Documentația provenienței datelor prelucrate}, fișierul \texttt{DATA.md} inclus în arhiva codului; descrie sursa, transformările și atribuirea datelor utilizate.
+
+[6] C. Eckart, G. Young, \textit{The Approximation of One Matrix by Another of Lower Rank}, Psychometrika 1, 211--218, 1936. \url{https://doi.org/10.1007/BF02288367}.
+
+[7] R. Penrose, \textit{A generalized inverse for matrices}, Proc. Cambridge Philosophical Society 51(3), 406--413, 1955. \url{https://doi.org/10.1017/S0305004100030401}.
+}
+\end{document}
